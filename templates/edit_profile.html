@@ -10,30 +10,36 @@
                 </a>
                 <h4 class="m-0"><i class="bi bi-pencil-square text-primary me-2"></i>Edit Student Profile</h4>
             </div>
-            
+
             <div class="card-body">
                 <form method="POST">
                     <div class="mb-3">
                         <label class="form-label" for="profile-name">Full Name</label>
                         <div class="input-group">
-                            <span class="input-group-text bg-light border-end-0"><i class="bi bi-person text-muted"></i></span>
-                            <input type="text" name="name" id="profile-name" value="{{ student.name }}" class="form-control border-start-0 bg-light" required>
+                            <span class="input-group-text bg-light border-end-0"><i
+                                    class="bi bi-person text-muted"></i></span>
+                            <input type="text" name="name" id="profile-name" value="{{ student.name }}"
+                                class="form-control border-start-0 bg-light" required>
                         </div>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label" for="profile-email">Email Address</label>
                         <div class="input-group">
-                            <span class="input-group-text bg-light border-end-0"><i class="bi bi-envelope text-muted"></i></span>
-                            <input type="email" name="email" id="profile-email" value="{{ student.email }}" class="form-control border-start-0 bg-light" required>
+                            <span class="input-group-text bg-light border-end-0"><i
+                                    class="bi bi-envelope text-muted"></i></span>
+                            <input type="email" name="email" id="profile-email" value="{{ student.email }}"
+                                class="form-control border-start-0 bg-light" required>
                         </div>
                     </div>
 
                     <div class="mb-4">
                         <label class="form-label" for="profile-phone">Phone Number</label>
                         <div class="input-group">
-                            <span class="input-group-text bg-light border-end-0"><i class="bi bi-telephone text-muted"></i></span>
-                            <input type="text" name="phone" id="profile-phone" value="{{ student.phone }}" class="form-control border-start-0 bg-light" required>
+                            <span class="input-group-text bg-light border-end-0"><i
+                                    class="bi bi-telephone text-muted"></i></span>
+                            <input type="text" name="phone" id="profile-phone" value="{{ student.phone or '' }}"
+                                class="form-control border-start-0 bg-light" required>
                         </div>
                     </div>
 

@@ -1,10 +1,12 @@
 import sqlite3
+from werkzeug.security import generate_password_hash, check_password_hash
 
 DATABASE = "database.db"
 
 def get_connection():
     conn = sqlite3.connect(DATABASE)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON;")
     return conn
 
 def create_tables():
@@ -72,8 +74,13 @@ CREATE TABLE IF NOT EXISTS drive(
 """)
     # Default admin
     cur.execute("SELECT * FROM admin WHERE username='admin'")
-    if not cur.fetchone():
-        cur.execute("INSERT INTO admin(username,password) VALUES('admin','admin123')")
+    admin_row = cur.fetchone()
+    if not admin_row:
+        hashed = generate_password_hash("admin123")
+        cur.execute("INSERT INTO admin(username,password) VALUES('admin',?)", (hashed,))
+    elif admin_row["password"] == "admin123":
+        hashed = generate_password_hash("admin123")
+        cur.execute("UPDATE admin SET password=? WHERE id=?", (hashed, admin_row["id"]))
 
     conn.commit()
     conn.close()

@@ -9,20 +9,22 @@
             </a>
             <h4 class="m-0"><i class="bi bi-building-fill text-primary me-2"></i>Company Approvals & Partners</h4>
         </div>
-        <span class="badge bg-primary-light text-primary rounded-pill">{{ companies|length }} Registered Companies</span>
+        <span class="badge bg-primary-light text-primary rounded-pill">{{ companies|length }} Registered
+            Companies</span>
     </div>
-    
+
     <div class="card-body pt-0">
         <!-- Search Controls -->
         <form method="GET" action="/admin/companies" class="row g-2 mb-4 align-items-center">
             <div class="col-md-8 search-wrapper">
-                <input type="text" name="search" class="form-control"  value="{{ request.args.get('search', '') }}">
+                <input type="text" name="search" class="form-control" value="{{ request.args.get('search', '') }}">
             </div>
             <div class="col-md-2 d-grid">
                 <button class="btn btn-primary"><i class="bi bi-search me-1"></i>Search</button>
             </div>
             <div class="col-md-2 d-grid">
-                <a href="/admin/companies" class="btn btn-outline-secondary"><i class="bi bi-x-circle me-1"></i>Clear</a>
+                <a href="/admin/companies" class="btn btn-outline-secondary"><i
+                        class="bi bi-x-circle me-1"></i>Clear</a>
             </div>
         </form>
 
@@ -42,59 +44,68 @@
                 </thead>
                 <tbody>
                     {% for c in companies %}
-                        <tr>
-                            <td class="fw-semibold">{{ c.company_uid }}</td>
-                            <td class="fw-bold text-dark">{{ c.company_name }}</td>
-                            <td>
-                                {% if c.approval_status == "Approved" %}
-                                    <span class="badge-custom badge-selected"><i class="bi bi-check-circle-fill"></i>Approved</span>
-                                {% elif c.approval_status == "Rejected" %}
-                                    <span class="badge-custom badge-rejected"><i class="bi bi-x-circle-fill"></i>Rejected</span>
-                                {% else %}
-                                    <span class="badge-custom badge-shortlisted"><i class="bi bi-hourglass-split"></i>Pending</span>
-                                {% endif %}
-                            </td>
-                            <td>
-                                <div class="btn-group" role="group">
-                                    <a href="/admin/approve_company/{{ c.id }}" class="btn btn-success btn-sm px-2 py-1" title="Approve">
-                                        <i class="bi bi-check-lg"></i> Approve
-                                    </a>
-                                    <a href="/admin/reject_company/{{ c.id }}" class="btn btn-outline-danger btn-sm px-2 py-1" title="Reject">
-                                        <i class="bi bi-x-lg"></i> Reject
-                                    </a>
-                                </div>
-                            </td>
-                            <td>
-                                {% if c.is_active == 1 %}
-                                    <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle rounded-pill fs-8 px-2 py-0.5">Active</span>
-                                {% else %}
-                                    <span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle rounded-pill fs-8 px-2 py-0.5">Blacklisted</span>
-                                {% endif %}
-                            </td>
-                            <td>
-                                {% if c.is_active == 1 %}
-                                    <a href="/admin/blacklist_company/{{ c.id }}" class="btn btn-danger btn-sm py-1 px-2">
-                                        <i class="bi bi-slash-circle me-1"></i>Blacklist
-                                    </a>
-                                {% else %}
-                                    <a href="/admin/activate_company/{{ c.id }}" class="btn btn-success btn-sm py-1 px-2">
-                                        <i class="bi bi-shield-check me-1"></i>Activate
-                                    </a>
-                                {% endif %}
-                            </td>
-                            <td class="text-end">
-                                <a href="/admin/company/{{ c.id }}" class="btn btn-info btn-sm text-white">
-                                    <i class="bi bi-eye-fill me-1"></i>View Profile
+                    <tr>
+                        <td class="fw-semibold">{{ c.company_uid }}</td>
+                        <td class="fw-bold text-dark">{{ c.company_name }}</td>
+                        <td>
+                            {% if c.approval_status == "Approved" %}
+                            <span class="badge-custom badge-selected"><i
+                                    class="bi bi-check-circle-fill"></i>Approved</span>
+                            {% elif c.approval_status == "Rejected" %}
+                            <span class="badge-custom badge-rejected"><i class="bi bi-x-circle-fill"></i>Rejected</span>
+                            {% else %}
+                            <span class="badge-custom badge-shortlisted"><i
+                                    class="bi bi-hourglass-split"></i>Pending</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <a href="/admin/approve_company/{{ c.id }}" class="btn btn-success btn-sm px-2 py-1"
+                                    title="Approve">
+                                    <i class="bi bi-check-lg"></i> Approve
                                 </a>
-                            </td>
-                        </tr>
+                                <a href="/admin/reject_company/{{ c.id }}"
+                                    onclick="return confirm('Are you sure you want to reject this company?');"
+                                    class="btn btn-outline-danger btn-sm px-2 py-1" title="Reject">
+                                    <i class="bi bi-x-lg"></i> Reject
+                                </a>
+                            </div>
+                        </td>
+                        <td>
+                            {% if c.is_active == 1 %}
+                            <span
+                                class="badge bg-success-subtle text-success-emphasis border border-success-subtle rounded-pill fs-8 px-2 py-0.5">Active</span>
+                            {% else %}
+                            <span
+                                class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle rounded-pill fs-8 px-2 py-0.5">Blacklisted</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if c.is_active == 1 %}
+                            <a href="/admin/blacklist_company/{{ c.id }}"
+                                onclick="return confirm('Are you sure you want to blacklist this company?');"
+                                class="btn btn-danger btn-sm py-1 px-2">
+                                <i class="bi bi-slash-circle me-1"></i>Blacklist
+                            </a>
+                            {% else %}
+                            <a href="/admin/activate_company/{{ c.id }}" class="btn btn-success btn-sm py-1 px-2">
+                                <i class="bi bi-shield-check me-1"></i>Activate
+                            </a>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a href="/admin/company/{{ c.id }}" class="btn btn-info btn-sm text-white">
+                                <i class="bi bi-eye-fill me-1"></i>View Profile
+                            </a>
+                        </td>
+                    </tr>
                     {% else %}
-                        <tr>
-                            <td colspan="7" class="text-center py-4 text-muted">
-                                <i class="bi bi-building fs-3 d-block mb-2"></i>
-                                No company records found.
-                            </td>
-                        </tr>
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">
+                            <i class="bi bi-building fs-3 d-block mb-2"></i>
+                            No company records found.
+                        </td>
+                    </tr>
                     {% endfor %}
                 </tbody>
             </table>

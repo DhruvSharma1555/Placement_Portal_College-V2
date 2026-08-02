@@ -11,12 +11,12 @@
         </div>
         <span class="badge bg-primary-light text-primary rounded-pill">{{ students|length }} Students Registered</span>
     </div>
-    
+
     <div class="card-body pt-0">
         <!-- Search Controls -->
         <form method="GET" action="/admin/students" class="row g-2 mb-4 align-items-center">
             <div class="col-md-8 search-wrapper">
-                <input type="text" name="search" class="form-control"  value="{{ request.args.get('search', '') }}">
+                <input type="text" name="search" class="form-control" value="{{ request.args.get('search', '') }}">
             </div>
             <div class="col-md-2 d-grid">
                 <button class="btn btn-primary"><i class="bi bi-search me-1"></i>Search</button>
@@ -41,41 +41,45 @@
                 </thead>
                 <tbody>
                     {% for s in students %}
-                        <tr>
-                            <td class="fw-semibold">{{ s.student_uid }}</td>
-                            <td class="fw-bold text-dark">{{ s.name }}</td>
-                            <td>{{ s.email }}</td>
-                            <td>
-                                {% if s.is_active == 1 %}
-                                    <span class="badge-custom badge-selected"><i class="bi bi-check-circle-fill"></i>Active</span>
-                                {% else %}
-                                    <span class="badge-custom badge-rejected"><i class="bi bi-x-circle-fill"></i>Blacklisted</span>
-                                {% endif %}
-                            </td>
-                            <td>
-                                {% if s.is_active == 1 %}
-                                    <a href="/admin/blacklist_student/{{ s.id }}" class="btn btn-danger btn-sm py-1 px-2.5">
-                                        <i class="bi bi-person-dash-fill me-1"></i>Blacklist
-                                    </a>
-                                {% else %}
-                                    <a href="/admin/activate_student/{{ s.id }}" class="btn btn-success btn-sm py-1 px-2.5">
-                                        <i class="bi bi-person-check-fill me-1"></i>Activate
-                                    </a>
-                                {% endif %}
-                            </td>
-                            <td class="text-end">
-                                <a href="/admin/student/{{ s.id }}" class="btn btn-info btn-sm text-white">
-                                    <i class="bi bi-eye-fill me-1"></i>View Profile
-                                </a>
-                            </td>
-                        </tr>
+                    <tr>
+                        <td class="fw-semibold">{{ s.student_uid }}</td>
+                        <td class="fw-bold text-dark">{{ s.name }}</td>
+                        <td>{{ s.email }}</td>
+                        <td>
+                            {% if s.is_active == 1 %}
+                            <span class="badge-custom badge-selected"><i
+                                    class="bi bi-check-circle-fill"></i>Active</span>
+                            {% else %}
+                            <span class="badge-custom badge-rejected"><i
+                                    class="bi bi-x-circle-fill"></i>Blacklisted</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if s.is_active == 1 %}
+                            <a href="/admin/blacklist_student/{{ s.id }}"
+                                onclick="return confirm('Are you sure you want to blacklist this student?');"
+                                class="btn btn-danger btn-sm py-1 px-2.5">
+                                <i class="bi bi-person-dash-fill me-1"></i>Blacklist
+                            </a>
+                            {% else %}
+                            <a href="/admin/activate_student/{{ s.id }}" class="btn btn-success btn-sm py-1 px-2.5">
+                                <i class="bi bi-person-check-fill me-1"></i>Activate
+                            </a>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a href="/admin/student/{{ s.id }}" class="btn btn-info btn-sm text-white">
+                                <i class="bi bi-eye-fill me-1"></i>View Profile
+                            </a>
+                        </td>
+                    </tr>
                     {% else %}
-                        <tr>
-                            <td colspan="6" class="text-center py-4 text-muted">
-                                <i class="bi bi-people fs-3 d-block mb-2"></i>
-                                No student records found.
-                            </td>
-                        </tr>
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-muted">
+                            <i class="bi bi-people fs-3 d-block mb-2"></i>
+                            No student records found.
+                        </td>
+                    </tr>
                     {% endfor %}
                 </tbody>
             </table>

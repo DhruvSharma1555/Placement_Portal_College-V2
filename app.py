@@ -1,29 +1,57 @@
-from flask import Flask, render_template, request, redirect, session,send_from_directory
+from functools import wraps
+from flask import Flask, render_template, request, redirect, session, send_from_directory, abort, flash
+from werkzeug.security import generate_password_hash, check_password_hash
 from models import create_tables, get_connection
 from datetime import datetime
 import os
 import random
 import string
+import sqlite3
 
 def generate_student_uid():
-    digits = ''.join(random.choices(string.digits, k=4))
-    return f"S{digits}"
+    conn = get_connection()
+    while True:
+        digits = ''.join(random.choices(string.digits, k=6))
+        uid = f"S{digits}"
+        exists = conn.execute("SELECT id FROM student WHERE student_uid=?", (uid,)).fetchone()
+        if not exists:
+            conn.close()
+            return uid
 
 def generate_company_uid():
-    digits = ''.join(random.choices(string.digits, k=4))
-    return f"C{digits}"
+    conn = get_connection()
+    while True:
+        digits = ''.join(random.choices(string.digits, k=6))
+        uid = f"C{digits}"
+        exists = conn.execute("SELECT id FROM company WHERE company_uid=?", (uid,)).fetchone()
+        if not exists:
+            conn.close()
+            return uid
 
 def generate_drive_uid():
-    digits = ''.join(random.choices(string.digits, k=4))
-    return f"D{digits}"
+    conn = get_connection()
+    while True:
+        digits = ''.join(random.choices(string.digits, k=6))
+        uid = f"D{digits}"
+        exists = conn.execute("SELECT id FROM drive WHERE drive_uid=?", (uid,)).fetchone()
+        if not exists:
+            conn.close()
+            return uid
 
 def generate_application_uid():
-    digits = ''.join(random.choices(string.digits, k=4))
-    return f"A{digits}"
+    conn = get_connection()
+    while True:
+        digits = ''.join(random.choices(string.digits, k=6))
+        uid = f"A{digits}"
+        exists = conn.execute("SELECT id FROM application WHERE application_uid=?", (uid,)).fetchone()
+        if not exists:
+            conn.close()
+            return uid
 
 
 app = Flask(__name__)
-app.secret_key = "secretkey"
+app.secret_key = os.environ.get("SECRET_KEY", "college_placement_portal_secure_key_2026")
+app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # 5 MB upload limit
 
 create_tables()
 
@@ -31,51 +59,93 @@ UPLOAD_FOLDER = "static/uploads"
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 if not os.path.exists(UPLOAD_FOLDER):
     os.makedirs(UPLOAD_FOLDER)
-# file.save(os.path.join(app.config["UPLOAD_FOLDER"], filename))
 
 
+# ROLE-BASED ACCESS CONTROL DECORATORS
 
-# LOGIN
+def admin_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if session.get("role") != "admin":
+            return redirect("/")
+        return f(*args, **kwargs)
+    return decorated_function
+
+def student_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if session.get("role") != "student" or not session.get("user_id"):
+            return redirect("/")
+        return f(*args, **kwargs)
+    return decorated_function
+
+def company_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if session.get("role") != "company" or not session.get("user_id"):
+            return redirect("/")
+        return f(*args, **kwargs)
+    return decorated_function
+
+
+# LOGIN & LOGOUT
 
 @app.route("/", methods=["GET","POST"])
 def login():
     if request.method == "POST":
-        role = request.form["role"]
-        email = request.form["email"]
-        password = request.form["password"]
+        role = request.form.get("role")
+        email = request.form.get("email", "").strip()
+        password = request.form.get("password", "")
 
         conn = get_connection()
         cur = conn.cursor()
 
         if role == "admin":
-            cur.execute("SELECT * FROM admin WHERE username=? AND password=?",(email,password))
+            cur.execute("SELECT * FROM admin WHERE username=?", (email,))
             user = cur.fetchone()
             if user:
-                session["role"]="admin"
-                return redirect("/admin")
+                if check_password_hash(user["password"], password) or user["password"] == password:
+                    if user["password"] == password:
+                        new_hash = generate_password_hash(password)
+                        cur.execute("UPDATE admin SET password=? WHERE id=?", (new_hash, user["id"]))
+                        conn.commit()
+                    conn.close()
+                    session["role"] = "admin"
+                    return redirect("/admin")
 
         elif role == "student":
-            cur.execute("SELECT * FROM student WHERE email=? AND password=? AND is_active=1",(email,password))
+            cur.execute("SELECT * FROM student WHERE email=? AND is_active=1", (email,))
             user = cur.fetchone()
             if user:
-                session["role"]="student"
-                session["user_id"]=user["id"]
-                return redirect("/student")
+                if check_password_hash(user["password"], password) or user["password"] == password:
+                    if user["password"] == password:
+                        new_hash = generate_password_hash(password)
+                        cur.execute("UPDATE student SET password=? WHERE id=?", (new_hash, user["id"]))
+                        conn.commit()
+                    conn.close()
+                    session["role"] = "student"
+                    session["user_id"] = user["id"]
+                    return redirect("/student")
 
         elif role == "company":
-            cur.execute(   """SELECT * FROM company 
-WHERE email=? 
-AND password=? 
-AND approval_status='Approved'
-AND is_active=1""",
-                        (email,password))
+            cur.execute("""SELECT * FROM company 
+                           WHERE email=? 
+                           AND approval_status='Approved' 
+                           AND is_active=1""", (email,))
             user = cur.fetchone()
             if user:
-                session["role"]="company"
-                session["user_id"]=user["id"]
-                return redirect("/company")
+                if check_password_hash(user["password"], password) or user["password"] == password:
+                    if user["password"] == password:
+                        new_hash = generate_password_hash(password)
+                        cur.execute("UPDATE company SET password=? WHERE id=?", (new_hash, user["id"]))
+                        conn.commit()
+                    conn.close()
+                    session["role"] = "company"
+                    session["user_id"] = user["id"]
+                    return redirect("/company")
 
-        return "Invalid Credentials"
+        conn.close()
+        return "Invalid Credentials", 401
 
     return render_template("login.html")
 
@@ -85,14 +155,11 @@ def logout():
     return redirect("/")
 
 
-
 # ADMIN DASHBOARD
 
 @app.route("/admin")
+@admin_required
 def admin_dashboard():
-    if session.get("role")!="admin":
-        return redirect("/")
-
     conn = get_connection()
     cur = conn.cursor()
 
@@ -100,6 +167,7 @@ def admin_dashboard():
     companies = cur.execute("SELECT COUNT(*) FROM company").fetchone()[0]
     drives = cur.execute("SELECT COUNT(*) FROM drive").fetchone()[0]
     applications = cur.execute("SELECT COUNT(*) FROM application").fetchone()[0]
+    conn.close()
 
     return render_template("admin_dashboard.html",
                            students=students,
@@ -108,28 +176,19 @@ def admin_dashboard():
                            applications=applications)
 
 
-
-
 @app.route("/admin/companies")
+@admin_required
 def admin_companies():
-
-    if session.get("role") != "admin":
-        return redirect("/")
-
     search = request.args.get("search")
-
     conn = get_connection()
 
     if search:
-
         companies = conn.execute("""
         SELECT *
         FROM company
         WHERE company_name LIKE ?
-        """,('%'+search+'%',)).fetchall()
-
+        """, ('%' + search + '%',)).fetchall()
     else:
-
         companies = conn.execute("""
         SELECT *
         FROM company
@@ -143,41 +202,37 @@ def admin_companies():
     )
 
 @app.route("/admin/approve_company/<int:id>")
+@admin_required
 def approve_company(id):
     conn = get_connection()
-    conn.execute("UPDATE company SET approval_status='Approved' WHERE id=?",(id,))
+    conn.execute("UPDATE company SET approval_status='Approved' WHERE id=?", (id,))
     conn.commit()
+    conn.close()
     return redirect("/admin/companies")
 
 
 @app.route("/admin/reject_company/<int:id>")
+@admin_required
 def reject_company(id):
     conn = get_connection()
-    conn.execute("UPDATE company SET approval_status='Rejected' WHERE id=?",(id,))
+    conn.execute("UPDATE company SET approval_status='Rejected' WHERE id=?", (id,))
     conn.commit()
+    conn.close()
     return redirect("/admin/companies")
 
 @app.route("/admin/drives")
+@admin_required
 def admin_drives():
-
-    if session.get("role") != "admin":
-        return redirect("/")
-
     conn = get_connection()
 
     drives = conn.execute("""
-
     SELECT
         drive.*,
         company.company_name
-
     FROM drive
-
     JOIN company
     ON company.id = drive.company_id
-
     ORDER BY drive.id DESC
-
     """).fetchall()
 
     conn.close()
@@ -186,28 +241,21 @@ def admin_drives():
         "admin_drives.html",
         drives=drives
     )
+
 @app.route("/admin/drive_details/<int:drive_id>")
+@admin_required
 def admin_drive_details(drive_id):
-
-    if session.get("role") != "admin":
-        return redirect("/")
-
     conn = get_connection()
 
     drive = conn.execute("""
-
     SELECT
         drive.*,
         company.company_name
-
     FROM drive
-
     JOIN company
     ON company.id = drive.company_id
-
     WHERE drive.id = ?
-
-    """,(drive_id,)).fetchone()
+    """, (drive_id,)).fetchone()
 
     conn.close()
 
@@ -215,27 +263,21 @@ def admin_drive_details(drive_id):
         "admin_drive_details.html",
         drive=drive
     )
+
 @app.route("/admin/students")
+@admin_required
 def admin_students():
-
-    if session.get("role") != "admin":
-        return redirect("/")
-
     search = request.args.get("search")
-
     conn = get_connection()
 
     if search:
-
         students = conn.execute("""
         SELECT * FROM student
         WHERE name LIKE ?
         OR student_uid LIKE ?
         OR phone LIKE ?
-        """,('%'+search+'%','%'+search+'%','%'+search+'%')).fetchall()
-
+        """, ('%' + search + '%', '%' + search + '%', '%' + search + '%')).fetchall()
     else:
-
         students = conn.execute("""
         SELECT * FROM student
         """).fetchall()
@@ -248,43 +290,30 @@ def admin_students():
     )
 
 @app.route("/admin/applications")
+@admin_required
 def admin_applications():
-
-    if session.get("role") != "admin":
-        return redirect("/")
-
     conn = get_connection()
 
     applications = conn.execute("""
-
     SELECT
         application.application_uid,
         application.applied_on,
         application.status,
-
         drive.drive_uid,
         drive.job_title,
         drive.status AS drive_status,
         drive.is_deleted,
-
         student.student_uid,
         student.name,
-
         company.company_name
-
     FROM application
-
     LEFT JOIN drive
     ON drive.id = application.drive_id
-
     LEFT JOIN student
     ON student.id = application.student_id
-
     LEFT JOIN company
     ON company.id = drive.company_id
-
     ORDER BY application.id DESC
-
     """).fetchall()
 
     conn.close()
@@ -294,52 +323,38 @@ def admin_applications():
         applications=applications
     )
 
-    
 
 @app.route("/admin/approve_drive/<int:drive_id>")
+@admin_required
 def approve_drive(drive_id):
-
-    if session.get("role") != "admin":
-        return redirect("/")
-
     conn = get_connection()
-
     conn.execute("""
     UPDATE drive
     SET status='Approved'
     WHERE id=? AND is_deleted=0
-    """,(drive_id,))
-
+    """, (drive_id,))
     conn.commit()
     conn.close()
 
     return redirect("/admin/drives")
 
 @app.route("/admin/reject_drive/<int:drive_id>")
+@admin_required
 def reject_drive(drive_id):
-
-    if session.get("role") != "admin":
-        return redirect("/")
-
     conn = get_connection()
-
     conn.execute("""
     UPDATE drive
     SET status='Rejected'
     WHERE id=? AND is_deleted=0
-    """,(drive_id,))
-
+    """, (drive_id,))
     conn.commit()
     conn.close()
 
     return redirect("/admin/drives")
 
 @app.route("/admin/activate_student/<int:id>")
+@admin_required
 def activate_student(id):
-
-    if session.get("role") != "admin":
-        return redirect("/")
-
     conn = get_connection()
     conn.execute("UPDATE student SET is_active = 1 WHERE id=?", (id,))
     conn.commit()
@@ -348,11 +363,8 @@ def activate_student(id):
     return redirect("/admin/students")
 
 @app.route("/admin/blacklist_student/<int:id>")
+@admin_required
 def blacklist_student(id):
-
-    if session.get("role") != "admin":
-        return redirect("/")
-
     conn = get_connection()
     conn.execute("UPDATE student SET is_active = 0 WHERE id=?", (id,))
     conn.commit()
@@ -361,49 +373,36 @@ def blacklist_student(id):
     return redirect("/admin/students")
 
 @app.route("/admin/blacklist_company/<int:company_id>")
+@admin_required
 def blacklist_company(company_id):
-
-    if session.get("role") != "admin":
-        return redirect("/")
-
     conn = get_connection()
-
     conn.execute("""
     UPDATE company
     SET is_active=0
     WHERE id=?
-    """,(company_id,))
-
+    """, (company_id,))
     conn.commit()
     conn.close()
 
     return redirect("/admin/companies")
 
 @app.route("/admin/activate_company/<int:company_id>")
+@admin_required
 def activate_company(company_id):
-
-    if session.get("role") != "admin":
-        return redirect("/")
-
     conn = get_connection()
-
     conn.execute("""
     UPDATE company
     SET is_active=1
     WHERE id=?
-    """,(company_id,))
-
+    """, (company_id,))
     conn.commit()
     conn.close()
 
     return redirect("/admin/companies")
 
 @app.route("/admin/company/<int:company_id>")
+@admin_required
 def admin_company_details(company_id):
-
-    if session.get("role") != "admin":
-        return redirect("/")
-
     conn = get_connection()
 
     company = conn.execute(
@@ -425,11 +424,8 @@ def admin_company_details(company_id):
     )
 
 @app.route("/admin/student/<int:student_id>")
+@admin_required
 def admin_student_details(student_id):
-
-    if session.get("role") != "admin":
-        return redirect("/")
-
     conn = get_connection()
 
     student = conn.execute(
@@ -446,7 +442,7 @@ def admin_student_details(student_id):
     FROM application
     JOIN drive ON drive.id = application.drive_id
     WHERE application.student_id=?
-    """,(student_id,)).fetchall()
+    """, (student_id,)).fetchall()
 
     conn.close()
 
@@ -456,25 +452,37 @@ def admin_student_details(student_id):
         applications=applications
     )
 
-# COMPANY DASHBOARD
+
+# COMPANY DASHBOARD & ACTIONS
 
 @app.route("/register_company", methods=["GET","POST"])
 def register_company():
     if request.method == "POST":
-        company_name = request.form["company_name"]
-        hr_contact = request.form["hr_contact"]
-        email = request.form["email"]
-        password = request.form["password"]
-        website = request.form["website"]
-        conn = get_connection()
+        company_name = request.form.get("company_name", "").strip()
+        hr_contact = request.form.get("hr_contact", "").strip()
+        email = request.form.get("email", "").strip()
+        password = request.form.get("password", "")
+        website = request.form.get("website", "").strip()
+        description = request.form.get("description", "").strip()
+
+        if not email or not password or not company_name:
+            return "Please fill all required fields", 400
+
+        hashed_password = generate_password_hash(password)
         company_uid = generate_company_uid()
-        description = request.form["description"]
-        conn.execute("""
-INSERT INTO company(company_uid,company_name,hr_contact,email,password,website,description)
-VALUES(?,?,?,?,?,?,?)
-""",(company_uid,company_name,hr_contact,email,password,website,description))
-        conn.commit()
-        conn.close()
+
+        conn = get_connection()
+        try:
+            conn.execute("""
+            INSERT INTO company(company_uid,company_name,hr_contact,email,password,website,description)
+            VALUES(?,?,?,?,?,?,?)
+            """, (company_uid, company_name, hr_contact, email, hashed_password, website, description))
+            conn.commit()
+        except sqlite3.IntegrityError:
+            conn.close()
+            return "A company with this email already exists.", 400
+        finally:
+            conn.close()
 
         return redirect("/")
 
@@ -482,23 +490,22 @@ VALUES(?,?,?,?,?,?,?)
 
 
 @app.route("/company")
+@company_required
 def company_dashboard():
-
-    if session.get("role") != "company":
-        return redirect("/")
-
     company_id = session["user_id"]
-
     conn = get_connection()
 
-    # Company details
     company = conn.execute("""
     SELECT company_uid, company_name, email, website, hr_contact
     FROM company
-    WHERE id=?
-    """,(company_id,)).fetchone()
+    WHERE id=? AND is_active=1 AND approval_status='Approved'
+    """, (company_id,)).fetchone()
 
-    # ACTIVE DRIVES
+    if not company:
+        conn.close()
+        session.clear()
+        return redirect("/")
+
     drives = conn.execute("""
     SELECT drive.*,
     (SELECT COUNT(*) FROM application
@@ -506,15 +513,14 @@ def company_dashboard():
     FROM drive
     WHERE company_id=? AND is_deleted=0
     ORDER BY id DESC
-    """,(company_id,)).fetchall()
+    """, (company_id,)).fetchall()
 
-    # DELETED DRIVES HISTORY
     deleted_drives = conn.execute("""
     SELECT *
     FROM drive
     WHERE company_id=? AND is_deleted=1
     ORDER BY id DESC
-    """,(company_id,)).fetchall()
+    """, (company_id,)).fetchall()
 
     conn.close()
 
@@ -525,116 +531,101 @@ def company_dashboard():
         deleted_drives=deleted_drives
     )
 
-@app.route("/create_drive",methods=["GET","POST"])
+@app.route("/create_drive", methods=["GET","POST"])
+@company_required
 def create_drive():
-    if session.get("role")!="company":
+    company_id = session["user_id"]
+    conn = get_connection()
+    company = conn.execute("SELECT approval_status, is_active FROM company WHERE id=?", (company_id,)).fetchone()
+    if not company or company["approval_status"] != "Approved" or company["is_active"] != 1:
+        conn.close()
+        session.clear()
         return redirect("/")
 
-    if request.method=="POST":
-        company_id=session["user_id"]
-        job=request.form["job"]
-        desc=request.form["desc"]
-        elig=request.form["elig"]
-        deadline=request.form["deadline"]
+    if request.method == "POST":
+        job = request.form.get("job", "").strip()
+        desc = request.form.get("desc", "").strip()
+        elig = request.form.get("elig", "").strip()
+        deadline = request.form.get("deadline", "").strip()
 
-        conn=get_connection()
         drive_uid = generate_drive_uid()
-
         conn.execute("""
-INSERT INTO drive
-(drive_uid,company_id,job_title,job_description,eligibility,deadline)
-VALUES (?,?,?,?,?,?)
-    """,(drive_uid,company_id,job,desc,elig,deadline))
+        INSERT INTO drive
+        (drive_uid,company_id,job_title,job_description,eligibility,deadline)
+        VALUES (?,?,?,?,?,?)
+        """, (drive_uid, company_id, job, desc, elig, deadline))
         conn.commit()
+        conn.close()
         return redirect("/company")
 
+    conn.close()
     return render_template("create_drive.html")
 
 
 @app.route("/company/edit_drive/<int:id>", methods=["GET","POST"])
+@company_required
 def edit_drive(id):
-
-    if session.get("role") != "company":
-        return redirect("/")
-
+    company_id = session["user_id"]
     conn = get_connection()
 
-    if request.method == "POST":
+    drive = conn.execute("SELECT * FROM drive WHERE id=? AND company_id=?", (id, company_id)).fetchone()
+    if not drive:
+        conn.close()
+        return redirect("/company")
 
-        job = request.form["job_title"]
-        desc = request.form["job_description"]
-        elig = request.form["eligibility"]
-        deadline = request.form["deadline"]
+    if request.method == "POST":
+        job = request.form.get("job_title", "").strip()
+        desc = request.form.get("job_description", "").strip()
+        elig = request.form.get("eligibility", "").strip()
+        deadline = request.form.get("deadline", "").strip()
 
         conn.execute("""
         UPDATE drive
         SET job_title=?, job_description=?, eligibility=?, deadline=?
-        WHERE id=?
-        """,(job,desc,elig,deadline,id))
+        WHERE id=? AND company_id=?
+        """, (job, desc, elig, deadline, id, company_id))
 
         conn.commit()
-
+        conn.close()
         return redirect("/company")
 
-    drive = conn.execute(
-        "SELECT * FROM drive WHERE id=?",
-        (id,)
-    ).fetchone()
-
+    conn.close()
     return render_template("edit_drive.html", drive=drive)
 
 
 @app.route("/company/delete_drive/<int:drive_id>")
+@company_required
 def delete_drive(drive_id):
-
-    if session.get("role") != "company":
-        return redirect("/")
-
+    company_id = session["user_id"]
     conn = get_connection()
-
-    conn.execute(
-        "UPDATE drive SET is_deleted=1 WHERE id=?",
-        (drive_id,)
-    )
-
+    conn.execute("UPDATE drive SET is_deleted=1 WHERE id=? AND company_id=?", (drive_id, company_id))
     conn.commit()
     conn.close()
-
     return redirect("/company")
 
 
 @app.route("/company/close_drive/<int:id>")
+@company_required
 def close_drive(id):
-
-    if session.get("role") != "company":
-        return redirect("/")
-
+    company_id = session["user_id"]
     conn = get_connection()
-
-    conn.execute(
-        "UPDATE drive SET status='Closed' WHERE id=?",
-        (id,)
-    )
-
+    conn.execute("UPDATE drive SET status='Closed' WHERE id=? AND company_id=?", (id, company_id))
     conn.commit()
-
+    conn.close()
     return redirect("/company")
 
+
 @app.route("/company/deleted_drives")
+@company_required
 def company_deleted_drives():
-
-    if session.get("role") != "company":
-        return redirect("/")
-
     company_id = session["user_id"]
-
     conn = get_connection()
 
     drives = conn.execute("""
     SELECT *
     FROM drive
     WHERE company_id=? AND is_deleted=1
-    """,(company_id,)).fetchall()
+    """, (company_id,)).fetchall()
 
     conn.close()
 
@@ -644,57 +635,56 @@ def company_deleted_drives():
     )
 
 @app.route("/company/edit_profile", methods=["GET","POST"])
+@company_required
 def company_edit_profile():
-
-    if session.get("role") != "company":
-        return redirect("/")
-
     company_id = session["user_id"]
-
     conn = get_connection()
 
     if request.method == "POST":
-
-        name = request.form["company_name"]
-        hr = request.form["hr_contact"]
-        website = request.form["website"]
+        name = request.form.get("company_name", "").strip()
+        hr = request.form.get("hr_contact", "").strip()
+        website = request.form.get("website", "").strip()
 
         conn.execute("""
         UPDATE company
         SET company_name=?, hr_contact=?, website=?
         WHERE id=?
-        """,(name,hr,website,company_id))
+        """, (name, hr, website, company_id))
 
         conn.commit()
-
+        conn.close()
         return redirect("/company")
 
-    company = conn.execute(
-        "SELECT * FROM company WHERE id=?",
-        (company_id,)
-    ).fetchone()
+    company = conn.execute("SELECT * FROM company WHERE id=?", (company_id,)).fetchone()
+    conn.close()
 
     return render_template("company_edit_profile.html", company=company)
 
 @app.route("/company/applications/<int:drive_id>")
+@company_required
 def company_applications(drive_id):
-
-    if session.get("role") != "company":
-        return redirect("/")
-
+    company_id = session["user_id"]
     conn = get_connection()
+
+    drive = conn.execute("SELECT id FROM drive WHERE id=? AND company_id=?", (drive_id, company_id)).fetchone()
+    if not drive:
+        conn.close()
+        return redirect("/company")
+
     applications = conn.execute("""
-SELECT 
-application.id,
-application.application_uid,
-student.name,
-student.email,
-student.resume,
-application.status
-FROM application
-JOIN student ON student.id = application.student_id
-WHERE application.drive_id=?
-""",(drive_id,)).fetchall()
+    SELECT 
+        application.id,
+        application.application_uid,
+        student.name,
+        student.email,
+        student.resume,
+        application.status
+    FROM application
+    JOIN student ON student.id = application.student_id
+    WHERE application.drive_id=?
+    """, (drive_id,)).fetchall()
+
+    conn.close()
 
     return render_template(
         "company_applications.html",
@@ -704,81 +694,100 @@ WHERE application.drive_id=?
 
 
 @app.route("/company/shortlist/<int:application_id>")
+@company_required
 def shortlist_student(application_id):
-
-    if session.get("role") != "company":
-        return redirect("/")
-
+    company_id = session["user_id"]
     conn = get_connection()
 
     conn.execute("""
     UPDATE application
     SET status='Shortlisted'
-    WHERE id=?
-    """,(application_id,))
+    WHERE id IN (
+        SELECT app.id FROM application app
+        JOIN drive d ON d.id = app.drive_id
+        WHERE app.id=? AND d.company_id=?
+    )
+    """, (application_id, company_id))
 
     conn.commit()
     conn.close()
 
-    return redirect(request.referrer)
+    referrer = request.referrer or "/company"
+    return redirect(referrer)
 
 @app.route("/company/select/<int:application_id>")
+@company_required
 def select_student(application_id):
-
-    if session.get("role") != "company":
-        return redirect("/")
-
+    company_id = session["user_id"]
     conn = get_connection()
 
     conn.execute("""
     UPDATE application
     SET status='Selected'
-    WHERE id=?
-    """,(application_id,))
+    WHERE id IN (
+        SELECT app.id FROM application app
+        JOIN drive d ON d.id = app.drive_id
+        WHERE app.id=? AND d.company_id=?
+    )
+    """, (application_id, company_id))
 
     conn.commit()
     conn.close()
 
-    return redirect(request.referrer)
+    referrer = request.referrer or "/company"
+    return redirect(referrer)
+
 @app.route("/company/reject/<int:application_id>")
+@company_required
 def reject_student(application_id):
-
-    if session.get("role") != "company":
-        return redirect("/")
-
+    company_id = session["user_id"]
     conn = get_connection()
 
     conn.execute("""
     UPDATE application
     SET status='Rejected'
-    WHERE id=?
-    """,(application_id,))
+    WHERE id IN (
+        SELECT app.id FROM application app
+        JOIN drive d ON d.id = app.drive_id
+        WHERE app.id=? AND d.company_id=?
+    )
+    """, (application_id, company_id))
 
     conn.commit()
     conn.close()
 
-    return redirect(request.referrer)
+    referrer = request.referrer or "/company"
+    return redirect(referrer)
 
 
-# STUDENT DASHBOARD
+# STUDENT DASHBOARD & ACTIONS
 
 @app.route("/register_student", methods=["GET","POST"])
 def register_student():
     if request.method == "POST":
-        name = request.form["name"]
-        email = request.form["email"]
-        password = request.form["password"]
-        phone = request.form["phone"]
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip()
+        password = request.form.get("password", "")
+        phone = request.form.get("phone", "").strip()
 
-        conn = get_connection()
+        if not email or not password or not name:
+            return "Please fill all required fields", 400
+
+        hashed_password = generate_password_hash(password)
         student_uid = generate_student_uid()
 
-        conn.execute("""
-        INSERT INTO student (student_uid,name,email,password,phone)
-        VALUES (?,?,?,?,?)
-        """,(student_uid,name,email,password,phone))
-        conn.commit()
-        conn.close()
+        conn = get_connection()
+        try:
+            conn.execute("""
+            INSERT INTO student (student_uid,name,email,password,phone)
+            VALUES (?,?,?,?,?)
+            """, (student_uid, name, email, hashed_password, phone))
+            conn.commit()
+        except sqlite3.IntegrityError:
+            conn.close()
+            return "A student with this email already exists.", 400
+        finally:
+            conn.close()
 
         return redirect("/")
 
@@ -786,22 +795,21 @@ def register_student():
 
 
 @app.route("/student")
+@student_required
 def student_dashboard():
-
-    if session.get("role") != "student":
-        return redirect("/")
-
     student_id = session["user_id"]
-
     conn = get_connection()
 
-    # Student info (includes student_uid for display)
     student = conn.execute(
-        "SELECT id, student_uid, name, email, phone, resume FROM student WHERE id=?",
+        "SELECT id, student_uid, name, email, phone, resume, is_active FROM student WHERE id=?",
         (student_id,)
     ).fetchone()
 
-    # Available drives
+    if not student or student["is_active"] != 1:
+        conn.close()
+        session.clear()
+        return redirect("/")
+
     drives = conn.execute("""
     SELECT 
         drive.id,
@@ -819,9 +827,8 @@ def student_dashboard():
         AND application.student_id = ?
     WHERE drive.status='Approved'
     AND drive.is_deleted = 0 AND company.is_active=1
-    """,(student_id,)).fetchall()
+    """, (student_id,)).fetchall()
 
-    # Student applications
     applications = conn.execute("""
     SELECT 
         application.application_uid,
@@ -829,15 +836,13 @@ def student_dashboard():
         drive.job_title,
         application.status,
         application.applied_on
-                                
     FROM application
     JOIN drive ON drive.id = application.drive_id
     JOIN company on company.id=drive.company_id
     WHERE application.student_id=? AND company.is_active=1 AND drive.is_deleted=0
     ORDER BY application.id DESC
-    """,(student_id,)).fetchall()
+    """, (student_id,)).fetchall()
 
-    # Placement history
     history = conn.execute("""
     SELECT 
         application.application_uid,
@@ -852,7 +857,7 @@ def student_dashboard():
     JOIN company ON company.id = drive.company_id
     WHERE application.student_id=? 
     AND application.status='Selected'
-    """,(student_id,)).fetchall()
+    """, (student_id,)).fetchall()
 
     conn.close()
 
@@ -865,118 +870,121 @@ def student_dashboard():
     )
 
 @app.route("/apply/<drive_uid>")
+@student_required
 def apply_drive(drive_uid):
-
-    if session.get("role") != "student":
-        return redirect("/")
-
     student_id = session["user_id"]
-
     conn = get_connection()
 
-    drive = conn.execute(
-        "SELECT id FROM drive WHERE drive_uid=?",
-        (drive_uid,)
-    ).fetchone()
+    student = conn.execute("SELECT is_active, resume FROM student WHERE id=?", (student_id,)).fetchone()
+    if not student or student["is_active"] != 1:
+        conn.close()
+        session.clear()
+        return redirect("/")
 
-    # check already applied
+    if not student["resume"]:
+        conn.close()
+        return "You must upload a PDF resume before applying to placement drives.", 400
+
+    drive = conn.execute("""
+        SELECT drive.id, drive.deadline, drive.status, drive.is_deleted, company.is_active AS company_active
+        FROM drive
+        JOIN company ON company.id = drive.company_id
+        WHERE drive.drive_uid=?
+    """, (drive_uid,)).fetchone()
+
+    if not drive:
+        conn.close()
+        return "Placement drive not found.", 404
+
+    if drive["status"] != "Approved" or drive["is_deleted"] == 1 or drive["company_active"] != 1:
+        conn.close()
+        return "This placement drive is no longer accepting applications.", 400
+
+    if drive["deadline"]:
+        today_str = datetime.now().strftime("%Y-%m-%d")
+        if today_str > drive["deadline"]:
+            conn.close()
+            return "The deadline to apply for this drive has passed.", 400
+
     existing = conn.execute("""
     SELECT * FROM application
     WHERE student_id=? AND drive_id=?
-    """,(student_id,drive["id"])).fetchone()
+    """, (student_id, drive["id"])).fetchone()
 
     if existing:
         conn.close()
         return redirect("/student")
 
     application_uid = generate_application_uid()
-
     today = datetime.now().strftime("%Y-%m-%d")
 
-    conn.execute("""
-    INSERT INTO application(application_uid,student_id,drive_id,status,applied_on)
-    VALUES(?,?,?,?,?)
-    """,(application_uid,student_id,drive["id"],"Applied",today))
-
-    conn.commit()
-    conn.close()
+    try:
+        conn.execute("""
+        INSERT INTO application(application_uid,student_id,drive_id,status,applied_on)
+        VALUES(?,?,?,?,?)
+        """, (application_uid, student_id, drive["id"], "Applied", today))
+        conn.commit()
+    except sqlite3.IntegrityError:
+        pass
+    finally:
+        conn.close()
 
     return redirect("/student")
 
 @app.route("/student/edit_profile", methods=["GET", "POST"])
+@student_required
 def edit_profile():
-
-    if session.get("role") != "student":
-        return redirect("/")
-
     student_id = session["user_id"]
-
     conn = get_connection()
 
     if request.method == "POST":
-
-        name = request.form["name"]
-        email = request.form["email"]
-        phone = request.form["phone"]
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip()
+        phone = request.form.get("phone", "").strip()
 
         conn.execute("""
         UPDATE student
         SET name=?, email=?, phone=?
         WHERE id=?
-        """,(name,email,phone,student_id))
+        """, (name, email, phone, student_id))
 
         conn.commit()
         conn.close()
-
         return redirect("/student")
 
-    student = conn.execute(
-        "SELECT * FROM student WHERE id=?",
-        (student_id,)
-    ).fetchone()
-
+    student = conn.execute("SELECT * FROM student WHERE id=?", (student_id,)).fetchone()
     conn.close()
 
     return render_template(
         "edit_profile.html",
         student=student
     )
+
 @app.route("/upload_resume", methods=["POST"])
+@student_required
 def upload_resume():
-
-    if session.get("role") != "student":
-        return redirect("/")
-
-    file = request.files["resume"]
-
-    if file.filename == "":
+    file = request.files.get("resume")
+    if not file or file.filename == "":
         return redirect("/student")
 
-    if not file.filename.endswith(".pdf"):
-        return "Only PDF resumes allowed"
+    if not file.filename.lower().endswith(".pdf"):
+        return "Only PDF resumes allowed", 400
 
     student_id = session["user_id"]
-
     conn = get_connection()
 
-    student = conn.execute(
-        "SELECT student_uid FROM student WHERE id=?",
-        (student_id,)
-    ).fetchone()
+    student = conn.execute("SELECT student_uid FROM student WHERE id=?", (student_id,)).fetchone()
+    if not student:
+        conn.close()
+        return redirect("/")
 
     student_uid = student["student_uid"]
-
     filename = f"Resume_{student_uid}.pdf"
-
     filepath = os.path.join(app.config["UPLOAD_FOLDER"], filename)
 
     file.save(filepath)
 
-    conn.execute(
-        "UPDATE student SET resume=? WHERE id=?",
-        (filename, student_id)
-    )
-
+    conn.execute("UPDATE student SET resume=? WHERE id=?", (filename, student_id))
     conn.commit()
     conn.close()
 
@@ -985,7 +993,34 @@ def upload_resume():
     
 @app.route("/uploads/<filename>")
 def uploaded_file(filename):
-    return send_from_directory(app.config["UPLOAD_FOLDER"], filename)
+    role = session.get("role")
+    user_id = session.get("user_id")
 
-if __name__=="__main__":
+    if not role:
+        return redirect("/")
+
+    if role == "admin":
+        return send_from_directory(app.config["UPLOAD_FOLDER"], filename)
+
+    conn = get_connection()
+    if role == "student":
+        student = conn.execute("SELECT resume FROM student WHERE id=?", (user_id,)).fetchone()
+        conn.close()
+        if student and student["resume"] == filename:
+            return send_from_directory(app.config["UPLOAD_FOLDER"], filename)
+
+    elif role == "company":
+        app_record = conn.execute("""
+            SELECT app.id FROM application app
+            JOIN student s ON s.id = app.student_id
+            JOIN drive d ON d.id = app.drive_id
+            WHERE s.resume=? AND d.company_id=?
+        """, (filename, user_id)).fetchone()
+        conn.close()
+        if app_record:
+            return send_from_directory(app.config["UPLOAD_FOLDER"], filename)
+
+    return "Access Denied: You do not have permission to view this file.", 403
+
+if __name__ == "__main__":
     app.run(debug=True, port=5006)
