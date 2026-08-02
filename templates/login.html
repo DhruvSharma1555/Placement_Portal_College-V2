@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="login-container">
+    <div class="card login-card">
+        <div class="card-header login-header">
+            <h3>Welcome Back</h3>
+            <p>Access your Placement Portal account</p>
+        </div>
+        <div class="card-body login-body">
+            <form method="POST">
+                <div class="mb-4">
+                    <label class="form-label" for="role-select">Select Portal Role</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-shield-lock text-muted"></i></span>
+                        <select name="role" id="role-select" class="form-select border-start-0 bg-light" required>
+                            <option value="student" selected>Student Portal</option>
+                            <option value="company">Company Portal</option>
+                            <option value="admin">Admin Portal</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label" for="email-input">Email or Username</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-envelope text-muted"></i></span>
+                        <input type="text" name="email" id="email-input" placeholder="Enter your email or username" class="form-control border-start-0 bg-light" required>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label" for="password-input">Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-key text-muted"></i></span>
+                        <input type="password" name="password" id="password-input" placeholder="••••••••" class="form-control border-start-0 bg-light" required>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary w-100 py-2.5 mb-4" type="submit">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+                </button>
+            </form>
+
+            <div class="text-center">
+                <div class="divider d-flex align-items-center my-3">
+                    <p class="text-center fw-bold mx-3 mb-0 text-muted fs-7">NEW PORTAL ACCOUNT?</p>
+                </div>
+                <div class="d-flex justify-content-center gap-3 mt-3">
+                    <a href="/register_student" class="btn btn-outline-primary btn-sm flex-grow-1">
+                        <i class="bi bi-person-fill-add me-1"></i>Student
+                    </a>
+                    <a href="/register_company" class="btn btn-outline-secondary btn-sm flex-grow-1">
+                        <i class="bi bi-building-add me-1"></i>Company
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="login-container">
+    <div class="card login-card" style="max-width: 550px;">
+        <div class="card-header login-header" style="background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);">
+            <h3>Recruiter Registration</h3>
+            <p>Register your company and post placement drives</p>
+        </div>
+        <div class="card-body login-body">
+            <form method="POST">
+                <div class="row">
+                    <div class="col-md-12 mb-3">
+                        <label class="form-label" for="company-name">Company Name</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="bi bi-building text-muted"></i></span>
+                            <input type="text" name="company_name" id="company-name" placeholder="Acme Corporation" class="form-control border-start-0 bg-light" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="hr-contact">HR Contact Name</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="bi bi-person text-muted"></i></span>
+                            <input type="text" name="hr_contact" id="hr-contact" placeholder="Jane Smith" class="form-control border-start-0 bg-light" required>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="company-website">Website URL</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="bi bi-globe text-muted"></i></span>
+                            <input type="url" name="website" id="company-website" placeholder="https://acme.com" class="form-control border-start-0 bg-light">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="company-email">Corporate Email Address</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-envelope text-muted"></i></span>
+                        <input type="email" name="email" id="company-email" placeholder="hr@acme.com" class="form-control border-start-0 bg-light" required>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="company-password">Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-lock text-muted"></i></span>
+                        <input type="password" name="password" id="company-password" placeholder="Create secure password" class="form-control border-start-0 bg-light" required>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label" for="company-desc">Company Description</label>
+                    <textarea name="description" id="company-desc" class="form-control bg-light" rows="3" placeholder="Tell us about your organization's domain, locations, and culture..." required></textarea>
+                </div>
+
+                <button class="btn btn-primary w-100 py-2.5 mb-3" type="submit">
+                    <i class="bi bi-cloud-upload me-2"></i>Submit Registration
+                </button>
+            </form>
+
+            <div class="text-center mt-3">
+                <span class="text-muted fs-7">Already have an account? </span>
+                <a href="/" class="text-decoration-none fw-semibold">Sign In here</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

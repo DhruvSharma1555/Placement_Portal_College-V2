@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="row g-4">
+    <!-- Left Column: Student Details -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3 border-0 d-flex align-items-center gap-2">
+                <a href="/admin/students" class="btn btn-outline-secondary btn-sm px-2 py-1">
+                    <i class="bi bi-arrow-left"></i>
+                </a>
+                <h5 class="m-0">Student Profile</h5>
+            </div>
+            
+            <div class="card-body pt-0 text-center">
+                <div class="d-inline-flex align-items-center justify-content-center bg-primary-light text-primary rounded-circle mb-3" style="width: 80px; height: 80px;">
+                    <i class="bi bi-person-fill fs-1 text-primary"></i>
+                </div>
+                <h4 class="card-title mb-1">{{ student.name }}</h4>
+                <span class="badge bg-light text-dark border mb-3">ID: {{ student.student_uid }}</span>
+
+                <div class="table-responsive mt-3">
+                    <table class="table table-sm table-borderless text-start">
+                        <tbody>
+                            <tr>
+                                <th class="text-muted fw-normal py-2 fs-7"><i class="bi bi-envelope me-2"></i>Email</th>
+                                <td class="py-2 text-dark fw-semibold fs-7 text-truncate" style="max-width: 180px;">{{ student.email }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted fw-normal py-2 fs-7"><i class="bi bi-telephone me-2"></i>Phone</th>
+                                <td class="py-2 text-dark fw-semibold fs-7">{{ student.phone }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted fw-normal py-2 fs-7"><i class="bi bi-shield-check me-2"></i>Access</th>
+                                <td class="py-2">
+                                    {% if student.is_active == 1 %}
+                                        <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle rounded-pill fs-8 px-2 py-1">Active</span>
+                                    {% else %}
+                                        <span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle rounded-pill fs-8 px-2 py-1">Blacklisted</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Resume Download Panel -->
+                <div class="mt-4 p-3 bg-light rounded-3 border text-start">
+                    <h6 class="fs-7 fw-bold mb-2"><i class="bi bi-file-earmark-pdf text-danger me-1"></i>Resume Uploaded</h6>
+                    {% if student.resume %}
+                        <div class="d-flex align-items-center justify-content-between">
+                            <span class="text-muted fs-8 text-truncate me-2" style="max-width: 150px;">{{ student.resume }}</span>
+                            <a href="/uploads/{{ student.resume }}" target="_blank" class="btn btn-sm btn-outline-success">
+                                <i class="bi bi-eye"></i> View
+                            </a>
+                        </div>
+                    {% else %}
+                        <span class="text-danger fs-8"><i class="bi bi-x-circle me-1"></i>No resume uploaded by student</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Student Applications History -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 border-0">
+                <h5 class="m-0"><i class="bi bi-file-earmark-check text-primary me-2"></i>Job Applications History</h5>
+            </div>
+            <div class="card-body pt-0">
+                <div class="table-responsive-custom">
+                    <table class="table table-custom">
+                        <thead>
+                            <tr>
+                                <th>App ID</th>
+                                <th>Drive ID</th>
+                                <th>Job Role</th>
+                                <th>Status</th>
+                                <th>Applied On</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for a in applications %}
+                                <tr>
+                                    <td class="fw-semibold">{{ a.application_uid }}</td>
+                                    <td>{{ a.drive_uid }}</td>
+                                    <td class="fw-bold text-dark">{{ a.job_title }}</td>
+                                    <td>
+                                        {% if a.status == "Applied" %}
+                                            <span class="badge-custom badge-applied"><i class="bi bi-send-fill"></i>Applied</span>
+                                        {% elif a.status == "Shortlisted" %}
+                                            <span class="badge-custom badge-shortlisted"><i class="bi bi-award-fill"></i>Shortlisted</span>
+                                        {% elif a.status == "Selected" %}
+                                            <span class="badge-custom badge-selected"><i class="bi bi-patch-check-fill"></i>Selected</span>
+                                        {% elif a.status == "Rejected" %}
+                                            <span class="badge-custom badge-rejected"><i class="bi bi-x-circle-fill"></i>Rejected</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="text-muted fs-8">{{ a.applied_on }}</span>
+                                    </td>
+                                </tr>
+                            {% else %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-5 text-muted">
+                                        <i class="bi bi-journal-x fs-3 d-block mb-2"></i>
+                                        This student has not applied for any placement drives yet.
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

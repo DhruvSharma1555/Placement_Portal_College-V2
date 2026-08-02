@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="mb-4">
+    <h3 class="logo-text fs-2 mb-1"><i class="bi bi-speedometer2 text-primary me-2"></i>Admin Dashboard</h3>
+    <p class="text-muted">Overview of the Placement Portal statistics and administration portals.</p>
+</div>
+
+<div class="row g-4 text-center">
+    <!-- Students Stats -->
+    <div class="col-md-6 col-lg-3">
+        <a href="/admin/students" class="text-decoration-none d-block h-100">
+            <div class="card border-0 shadow-sm metric-card bg-students h-100">
+                <div class="text-start">
+                    <span class="metric-title">Registered Students</span>
+                    <div class="metric-value">{{ students }}</div>
+                </div>
+                <i class="bi bi-people-fill metric-icon"></i>
+                <div class="text-start fs-8 text-white-50 mt-2">
+                    Manage profiles & status <i class="bi bi-arrow-right ms-1"></i>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Companies Stats -->
+    <div class="col-md-6 col-lg-3">
+        <a href="/admin/companies" class="text-decoration-none d-block h-100">
+            <div class="card border-0 shadow-sm metric-card bg-companies h-100">
+                <div class="text-start">
+                    <span class="metric-title">Recruitment Partners</span>
+                    <div class="metric-value">{{ companies }}</div>
+                </div>
+                <i class="bi bi-building-fill metric-icon"></i>
+                <div class="text-start fs-8 text-white-50 mt-2">
+                    Review approvals & active partners <i class="bi bi-arrow-right ms-1"></i>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Drives Stats -->
+    <div class="col-md-6 col-lg-3">
+        <a href="/admin/drives" class="text-decoration-none d-block h-100">
+            <div class="card border-0 shadow-sm metric-card bg-drives h-100">
+                <div class="text-start">
+                    <span class="metric-title">Placement Drives</span>
+                    <div class="metric-value">{{ drives }}</div>
+                </div>
+                <i class="bi bi-calendar-event-fill metric-icon"></i>
+                <div class="text-start fs-8 text-white-50 mt-2">
+                    Approve and list active jobs <i class="bi bi-arrow-right ms-1"></i>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Applications Stats -->
+    <div class="col-md-6 col-lg-3">
+        <a href="/admin/applications" class="text-decoration-none d-block h-100">
+            <div class="card border-0 shadow-sm metric-card bg-applications h-100">
+                <div class="text-start">
+                    <span class="metric-title">Total Applications</span>
+                    <div class="metric-value">{{ applications }}</div>
+                </div>
+                <i class="bi bi-file-earmark-text-fill metric-icon"></i>
+                <div class="text-start fs-8 text-white-50 mt-2">
+                    Track student application list <i class="bi bi-arrow-right ms-1"></i>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Admin Quick Action Guidelines -->
+<div class="card border-0 shadow-sm mt-5">
+    <div class="card-header bg-white py-3 border-0">
+        <h5 class="m-0"><i class="bi bi-info-circle text-primary me-2"></i>Administration Quick Guide</h5>
+    </div>
+    <div class="card-body pt-0">
+        <div class="row g-4 mt-1">
+            <div class="col-md-4">
+                <div class="p-3 bg-light rounded-3 h-100 border">
+                    <h6><i class="bi bi-shield-check text-success me-2"></i>Verify Companies</h6>
+                    <p class="text-muted fs-7 mb-0">Incoming recruiter accounts start as "Pending". Approve them inside the **Companies** section to allow them to publish job drives.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 bg-light rounded-3 h-100 border">
+                    <h6><i class="bi bi-megaphone text-warning me-2"></i>Approve Job Drives</h6>
+                    <p class="text-muted fs-7 mb-0">New placement drives requested by recruiters must be approved under the **Drives** section before they appear on student dashboards.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 bg-light rounded-3 h-100 border">
+                    <h6><i class="bi bi-person-slash text-danger me-2"></i>Student Restrictions</h6>
+                    <p class="text-muted fs-7 mb-0">To restrict placement portal access for a student, use the blacklist toggle under the **Students** portal.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="login-container">
+    <div class="card login-card" style="max-width: 500px;">
+        <div class="card-header login-header" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
+            <h3>Student Signup</h3>
+            <p>Create your portal account and start applying</p>
+        </div>
+        <div class="card-body login-body">
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label" for="student-name">Full Name</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-person text-muted"></i></span>
+                        <input type="text" name="name" id="student-name" placeholder="John Doe" class="form-control border-start-0 bg-light" required>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="student-email">Email Address</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-envelope text-muted"></i></span>
+                        <input type="email" name="email" id="student-email" placeholder="johndoe@university.edu" class="form-control border-start-0 bg-light" required>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="student-phone">Phone Number</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-telephone text-muted"></i></span>
+                        <input type="text" name="phone" id="student-phone" placeholder="+1 (555) 000-0000" class="form-control border-start-0 bg-light" required>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label" for="student-password">Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-lock text-muted"></i></span>
+                        <input type="password" name="password" id="student-password" placeholder="Create secure password" class="form-control border-start-0 bg-light" required>
+                    </div>
+                </div>
+
+                <button class="btn btn-success w-100 py-2.5 mb-3" type="submit">
+                    <i class="bi bi-check-circle me-2"></i>Register Account
+                </button>
+            </form>
+
+            <div class="text-center mt-3">
+                <span class="text-muted fs-7">Already have an account? </span>
+                <a href="/" class="text-decoration-none fw-semibold">Sign In here</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
