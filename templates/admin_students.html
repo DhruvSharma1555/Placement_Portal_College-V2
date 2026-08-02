@@ -16,7 +16,7 @@
         <!-- Search Controls -->
         <form method="GET" action="/admin/students" class="row g-2 mb-4 align-items-center">
             <div class="col-md-8 search-wrapper">
-                <input type="text" name="search" class="form-control" placeholder="Search student by name, ID or contact..." value="{{ request.args.get('search', '') }}">
+                <input type="text" name="search" class="form-control"  value="{{ request.args.get('search', '') }}">
             </div>
             <div class="col-md-2 d-grid">
                 <button class="btn btn-primary"><i class="bi bi-search me-1"></i>Search</button>
