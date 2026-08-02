@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+database.db
+static/uploads/Resume_*
